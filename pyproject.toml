@@ -1,7 +1,54 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "pythoncvlab2"
 version = "0.1.0"
-description = "Add your description here"
+description = "Computer vision lab: YOLOv11 fine-tuning on SVHN"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "h5py>=3.11.0",
+    "ipykernel>=6.29.0",
+    "jupyter>=1.1.1",
+    "numpy>=2.1.0",
+    "opencv-python>=4.10.0.84",
+    "pycocotools>=2.0.8",
+    "pytest>=8.3.0",
+    "torchmetrics>=1.4.0",
+    "tqdm>=4.66.0",
+    "ultralytics>=8.4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.11.0",
+    "ruff>=0.6.0",
+]
+
+[tool.pytest.ini_options]
+markers = [
+    "smoke: full smoke pipeline test (downloads/train/eval), only epochs=1",
+]
+testpaths = ["tests"]
+addopts = "-m 'not smoke'"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+mypy_path = "src"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
