@@ -29,7 +29,7 @@ cache: false
 device: '0'
 workers: 8
 project: /home/balbe/WSLVSCodeProjects/PythonCVLab2/artifacts/runs
-name: svhn_smoke
+name: svhn
 exist_ok: true
 pretrained: true
 optimizer: auto
@@ -122,4 +122,4 @@ auto_augment: randaugment
 erasing: 0.4
 cfg: null
 tracker: botsort.yaml
-save_dir: /home/balbe/WSLVSCodeProjects/PythonCVLab2/artifacts/runs/svhn_smoke
+save_dir: /home/balbe/WSLVSCodeProjects/PythonCVLab2/artifacts/runs/svhn
