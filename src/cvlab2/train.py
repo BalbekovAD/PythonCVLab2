@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from ultralytics import YOLO  # type: ignore[attr-defined]
-from ultralytics.models.yolo.detect import DetectionTrainer, DetectionValidator
+from ultralytics.models.yolo.detect import DetectionValidator
 
 from .config import PathConfig, TrainingConfig
 
@@ -26,35 +26,39 @@ class TrainRunSummary:
         return data
 
 
-class InMemoryDataDetectionTrainer(DetectionTrainer):
-    """Detection trainer that consumes dataset config dict directly, no YAML files."""
+def _normalize_data_dict(data_dict: dict[str, Any]) -> dict[str, Any]:
+    data = dict(data_dict)
+    required = ("train", "val", "test", "names")
+    missing = [k for k in required if k not in data]
+    if missing:
+        raise ValueError(f"Missing dataset keys: {missing}")
 
-    def get_dataset(self) -> dict[str, Any]:
-        if not isinstance(self.args.data, dict):
-            raise TypeError(
-                "Expected 'data' to be a dict with train/val/test paths and class names"
-            )
-        data = dict(self.args.data)
-        required = ("train", "val", "test", "names")
-        missing = [k for k in required if k not in data]
-        if missing:
-            raise ValueError(f"Missing dataset keys: {missing}")
+    data["path"] = str(Path(data.get("path", ".")).resolve())
+    data["train"] = str(Path(data["train"]).resolve())
+    data["val"] = str(Path(data["val"]).resolve())
+    data["test"] = str(Path(data["test"]).resolve())
+    data["names"] = {int(k): str(v) for k, v in dict(data["names"]).items()}
+    data["nc"] = len(data["names"])
+    data["channels"] = int(data.get("channels", 3))
+    return data
 
-        data["train"] = str(Path(data["train"]).resolve())
-        data["val"] = str(Path(data["val"]).resolve())
-        data["test"] = str(Path(data["test"]).resolve())
-        data["names"] = {int(k): str(v) for k, v in dict(data["names"]).items()}
-        data["nc"] = len(data["names"])
-        data["channels"] = int(data.get("channels", 3))
-        return data
 
-    def final_eval(self) -> None:
-        # Ultralytics final_eval() always calls validator(model=...), and that path
-        # requires YAML/classify dataset sources. For in-memory detection dict config
-        # we skip this internal stage and perform explicit test evaluation ourselves.
-        if isinstance(self.args.data, dict):
-            return
-        super().final_eval()  # type: ignore[no-untyped-call]
+def _write_data_yaml(data: dict[str, Any], yaml_path: Path) -> Path:
+    yaml_path.parent.mkdir(parents=True, exist_ok=True)
+    names = data["names"]
+    lines = [
+        f"path: {data['path']}",
+        f"train: {data['train']}",
+        f"val: {data['val']}",
+        f"test: {data['test']}",
+        "names:",
+    ]
+    for idx in sorted(names):
+        lines.append(f"  {int(idx)}: \"{names[idx]}\"")
+    lines.append(f"nc: {data['nc']}")
+    lines.append(f"channels: {data['channels']}")
+    yaml_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return yaml_path
 
 
 def build_ultralytics_data_dict(processed_root: Path) -> dict[str, Any]:
@@ -75,11 +79,12 @@ def train_yolo(
     run_name: str,
 ) -> tuple[YOLO, TrainRunSummary]:
     paths.runs_dir.mkdir(parents=True, exist_ok=True)
+    normalized_data = _normalize_data_dict(data_dict)
+    data_yaml = _write_data_yaml(normalized_data, paths.processed_dir / "svhn_ultralytics.yaml")
 
     model = YOLO(training_cfg.model_name)
     result = model.train(
-        trainer=InMemoryDataDetectionTrainer,
-        data=data_dict,
+        data=str(data_yaml),
         epochs=training_cfg.epochs,
         imgsz=training_cfg.imgsz,
         batch=training_cfg.batch,
