@@ -164,7 +164,7 @@ def evaluate_on_test(
             conf=conf,
             iou=iou_thr,
             verbose=False,
-            device=None,
+            device='cuda',
         )[0]
 
         if prediction.boxes is not None:

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -29,13 +28,13 @@ class TrainingConfig:
     model_name: str
     epochs: int
     imgsz: int
-    batch: int
     device: str
     workers: int
     patience: int
     seed: int
     conf: float
     iou: float
+    batch: int | float = -1
 
 
 @dataclass(frozen=True)
@@ -43,4 +42,3 @@ class LabConfig:
     paths: PathConfig
     dataset: DatasetConfig
     training: TrainingConfig
-

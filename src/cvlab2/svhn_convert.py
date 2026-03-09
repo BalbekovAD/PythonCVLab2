@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import random
 import shutil
 from dataclasses import asdict, dataclass
@@ -41,6 +42,28 @@ class PreparedDatasetSummary:
         data = asdict(self)
         data["processed_root"] = str(data["processed_root"])
         return data
+
+
+@dataclass(frozen=True)
+class _PrepareManifest:
+    summary: PreparedDatasetSummary
+    seed: int
+    val_ratio: float
+    train_mat_mtime_ns: int
+    train_mat_size: int
+    test_mat_mtime_ns: int
+    test_mat_size: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "summary": self.summary.to_dict(),
+            "seed": self.seed,
+            "val_ratio": self.val_ratio,
+            "train_mat_mtime_ns": self.train_mat_mtime_ns,
+            "train_mat_size": self.train_mat_size,
+            "test_mat_mtime_ns": self.test_mat_mtime_ns,
+            "test_mat_size": self.test_mat_size,
+        }
 
 
 def normalize_svhn_label(label_raw: int) -> int:
@@ -138,6 +161,97 @@ def _to_yolo_line(box: BBox, image_w: int, image_h: int) -> str:
     return f"{box.label} {x_center:.6f} {y_center:.6f} {width:.6f} {height:.6f}"
 
 
+def _count_files(path: Path, pattern: str) -> int:
+    return sum(1 for _ in path.glob(pattern))
+
+
+def _manifest_path(processed_root: Path) -> Path:
+    return processed_root / ".svhn_prepare_manifest.json"
+
+
+def _build_manifest(
+    summary: PreparedDatasetSummary,
+    cfg: DatasetConfig,
+    download: DownloadSummary,
+) -> _PrepareManifest:
+    train_mat = download.train_dir / "digitStruct.mat"
+    test_mat = download.test_dir / "digitStruct.mat"
+    train_stat = train_mat.stat()
+    test_stat = test_mat.stat()
+    return _PrepareManifest(
+        summary=summary,
+        seed=cfg.seed,
+        val_ratio=cfg.val_ratio,
+        train_mat_mtime_ns=train_stat.st_mtime_ns,
+        train_mat_size=train_stat.st_size,
+        test_mat_mtime_ns=test_stat.st_mtime_ns,
+        test_mat_size=test_stat.st_size,
+    )
+
+
+def _read_manifest(manifest_file: Path) -> _PrepareManifest | None:
+    if not manifest_file.exists():
+        return None
+    try:
+        data = json.loads(manifest_file.read_text(encoding="utf-8"))
+        summary_data = data["summary"]
+        summary = PreparedDatasetSummary(
+            train_images=int(summary_data["train_images"]),
+            val_images=int(summary_data["val_images"]),
+            test_images=int(summary_data["test_images"]),
+            processed_root=Path(summary_data["processed_root"]),
+        )
+        return _PrepareManifest(
+            summary=summary,
+            seed=int(data["seed"]),
+            val_ratio=float(data["val_ratio"]),
+            train_mat_mtime_ns=int(data["train_mat_mtime_ns"]),
+            train_mat_size=int(data["train_mat_size"]),
+            test_mat_mtime_ns=int(data["test_mat_mtime_ns"]),
+            test_mat_size=int(data["test_mat_size"]),
+        )
+    except (KeyError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def _is_prepared_and_fresh(
+    cfg: DatasetConfig,
+    download: DownloadSummary,
+    processed_root: Path,
+) -> PreparedDatasetSummary | None:
+    manifest = _read_manifest(_manifest_path(processed_root))
+    if manifest is None:
+        return None
+
+    expected = _build_manifest(summary=manifest.summary, cfg=cfg, download=download)
+    if (
+        manifest.seed != expected.seed
+        or manifest.val_ratio != expected.val_ratio
+        or manifest.train_mat_mtime_ns != expected.train_mat_mtime_ns
+        or manifest.train_mat_size != expected.train_mat_size
+        or manifest.test_mat_mtime_ns != expected.test_mat_mtime_ns
+        or manifest.test_mat_size != expected.test_mat_size
+    ):
+        return None
+
+    checks = (
+        ("train", manifest.summary.train_images),
+        ("val", manifest.summary.val_images),
+        ("test", manifest.summary.test_images),
+    )
+    for split_name, expected_count in checks:
+        image_dir = processed_root / "images" / split_name
+        label_dir = processed_root / "labels" / split_name
+        if not image_dir.exists() or not label_dir.exists():
+            return None
+        image_count = _count_files(image_dir, "*.png")
+        label_count = _count_files(label_dir, "*.txt")
+        if image_count != expected_count or label_count != expected_count:
+            return None
+
+    return manifest.summary
+
+
 def _materialize_split(
     split_name: str,
     source_dir: Path,
@@ -153,6 +267,10 @@ def _materialize_split(
             raise FileNotFoundError(f"Missing image: {src_img}")
 
         dst_img = images_out / ann.image_name
+        label_path = labels_out / f"{Path(ann.image_name).stem}.txt"
+        if dst_img.exists() and label_path.exists():
+            continue
+
         _symlink_or_copy(src_img, dst_img)
 
         image = cv2.imread(str(src_img))
@@ -160,7 +278,6 @@ def _materialize_split(
             raise ValueError(f"Could not read image: {src_img}")
         image_h, image_w = image.shape[:2]
 
-        label_path = labels_out / f"{Path(ann.image_name).stem}.txt"
         lines = [_to_yolo_line(box, image_w=image_w, image_h=image_h) for box in ann.boxes]
         label_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -173,6 +290,10 @@ def prepare_svhn_yolo(
     download: DownloadSummary,
 ) -> PreparedDatasetSummary:
     processed_root = paths.processed_dir
+    cached = _is_prepared_and_fresh(cfg=cfg, download=download, processed_root=processed_root)
+    if cached is not None:
+        return cached
+
     _ensure_dirs(processed_root)
 
     train_annotations = _read_annotations(download.train_dir)
@@ -197,9 +318,15 @@ def prepare_svhn_yolo(
     val_n = _materialize_split("val", download.train_dir, val_split, processed_root)
     test_n = _materialize_split("test", download.test_dir, test_annotations, processed_root)
 
-    return PreparedDatasetSummary(
+    summary = PreparedDatasetSummary(
         train_images=train_n,
         val_images=val_n,
         test_images=test_n,
         processed_root=processed_root,
     )
+    manifest = _build_manifest(summary=summary, cfg=cfg, download=download)
+    _manifest_path(processed_root).write_text(
+        json.dumps(manifest.to_dict(), ensure_ascii=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return summary

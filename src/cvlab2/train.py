@@ -61,6 +61,15 @@ def _write_data_yaml(data: dict[str, Any], yaml_path: Path) -> Path:
     return yaml_path
 
 
+def _clear_label_caches(data: dict[str, Any]) -> None:
+    for split in ("train", "val", "test"):
+        image_dir = Path(data[split]).resolve()
+        labels_dir = image_dir.parent.parent / "labels" / image_dir.name
+        cache_path = labels_dir.with_suffix(".cache")
+        if cache_path.exists():
+            cache_path.unlink()
+
+
 def build_ultralytics_data_dict(processed_root: Path) -> dict[str, Any]:
     return {
         "path": str(processed_root.resolve()),
@@ -80,6 +89,7 @@ def train_yolo(
 ) -> tuple[YOLO, TrainRunSummary]:
     paths.runs_dir.mkdir(parents=True, exist_ok=True)
     normalized_data = _normalize_data_dict(data_dict)
+    _clear_label_caches(normalized_data)
     data_yaml = _write_data_yaml(normalized_data, paths.processed_dir / "svhn_ultralytics.yaml")
 
     model = YOLO(training_cfg.model_name)
@@ -95,8 +105,8 @@ def train_yolo(
         project=str(paths.runs_dir),
         name=run_name,
         exist_ok=True,
-        val=False,
-        verbose=True,
+        val=True,
+        plots=True,
     )
 
     trainer = model.trainer
