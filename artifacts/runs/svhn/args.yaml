@@ -1,8 +1,8 @@
 task: detect
 mode: train
-model: yolo11s.pt
+model: yolo11m.pt
 data: /home/balbe/WSLVSCodeProjects/PythonCVLab2/data/processed/svhn_yolo/svhn_ultralytics.yaml
-epochs: 1
+epochs: 10
 time: null
 patience: 3
 batch: 0.9
