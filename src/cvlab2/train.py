@@ -107,6 +107,19 @@ def train_yolo(
         exist_ok=True,
         val=True,
         plots=True,
+        hsv_h=training_cfg.hsv_h,
+        hsv_s=training_cfg.hsv_s,
+        hsv_v=training_cfg.hsv_v,
+        degrees=training_cfg.degrees,
+        translate=training_cfg.translate,
+        scale=training_cfg.scale,
+        shear=training_cfg.shear,
+        perspective=training_cfg.perspective,
+        fliplr=training_cfg.fliplr,
+        flipud=training_cfg.flipud,
+        mosaic=training_cfg.mosaic,
+        mixup=training_cfg.mixup,
+        copy_paste=training_cfg.copy_paste,
     )
 
     trainer = model.trainer
