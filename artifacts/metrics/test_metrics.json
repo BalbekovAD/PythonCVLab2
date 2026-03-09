@@ -1,10 +1,10 @@
 {
-  "map50": 0.9154426365616274,
-  "map50_95": 0.47234324346818857,
-  "precision": 0.9059175634735022,
-  "recall": 0.8937378082012885,
+  "map50": 0.904892760133648,
+  "map50_95": 0.45993343660803326,
+  "precision": 0.8958489390804157,
+  "recall": 0.8674017803287228,
   "mean_iou": 0.0,
-  "true_positives": 23266,
-  "false_positives": 2416,
-  "false_negatives": 2766
+  "true_positives": 22580,
+  "false_positives": 2625,
+  "false_negatives": 3452
 }
