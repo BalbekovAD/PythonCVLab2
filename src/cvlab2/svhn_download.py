@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import tarfile
 import urllib.request
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from tqdm import tqdm
 
@@ -17,12 +16,6 @@ class DownloadSummary:
     test_archive: Path
     train_dir: Path
     test_dir: Path
-
-    def to_dict(self) -> dict[str, Any]:
-        data = asdict(self)
-        for key in ("train_archive", "test_archive", "train_dir", "test_dir"):
-            data[key] = str(data[key])
-        return data
 
 
 class _ProgressBar:

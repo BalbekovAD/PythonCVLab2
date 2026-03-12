@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from copy import copy
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from ultralytics import YOLO  # type: ignore[attr-defined]
-from ultralytics.models.yolo.detect import DetectionValidator
 
 from .config import PathConfig, TrainingConfig
 
@@ -17,13 +15,6 @@ class TrainRunSummary:
     best_weights: Path
     last_weights: Path
     train_metrics: dict[str, float]
-
-    def to_dict(self) -> dict[str, Any]:
-        data = asdict(self)
-        data["run_dir"] = str(data["run_dir"])
-        data["best_weights"] = str(data["best_weights"])
-        data["last_weights"] = str(data["last_weights"])
-        return data
 
 
 def _normalize_data_dict(data_dict: dict[str, Any]) -> dict[str, Any]:
@@ -144,24 +135,3 @@ def train_yolo(
         train_metrics=metrics,
     )
     return model, summary
-
-
-def build_test_validator(model: YOLO, data_dict: dict[str, Any]) -> DetectionValidator:
-    trainer = model.trainer
-    if trainer is None:
-        raise RuntimeError("Model has no trainer attached. Train the model before evaluation.")
-
-    test_loader = trainer.get_dataloader(
-        data_dict["test"],
-        batch_size=trainer.batch_size,
-        rank=-1,
-        mode="val",
-    )
-    validator = DetectionValidator(
-        dataloader=test_loader,
-        save_dir=Path(trainer.save_dir),
-        args=copy(trainer.args),
-        _callbacks=trainer.callbacks,
-    )
-    validator.args.split = "test"
-    return validator

@@ -48,10 +48,3 @@ class TrainingConfig:
     mosaic: float = 0.3
     mixup: float = 0.0
     copy_paste: float = 0.0
-
-
-@dataclass(frozen=True)
-class LabConfig:
-    paths: PathConfig
-    dataset: DatasetConfig
-    training: TrainingConfig

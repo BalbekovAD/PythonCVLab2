@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +16,6 @@ class ManualImagePrediction:
     detections_count: int
     mean_confidence: float
 
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
 class ManualInferenceSummary:
@@ -26,14 +23,6 @@ class ManualInferenceSummary:
     total_images: int
     images_with_detections: int
     predictions: list[ManualImagePrediction]
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "images_dir": self.images_dir,
-            "total_images": self.total_images,
-            "images_with_detections": self.images_with_detections,
-            "predictions": [p.to_dict() for p in self.predictions],
-        }
 
 
 def _sorted_image_paths(images_dir: Path) -> list[Path]:
