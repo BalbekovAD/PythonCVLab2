@@ -36,7 +36,6 @@ def _resolve_data_yaml(test_images_dir: Path) -> Path:
 def evaluate_on_test(
     model: YOLO,
     test_images_dir: Path,
-    test_labels_dir: Path,
     conf: float,
     iou_thr: float,
     imgsz: int,
@@ -48,7 +47,6 @@ def evaluate_on_test(
     if not image_paths:
         raise FileNotFoundError(f"No test images found in {test_images_dir}")
 
-    _ = test_labels_dir  # labels are consumed by Ultralytics dataloader through data YAML.
     data_yaml = _resolve_data_yaml(test_images_dir)
     metrics = model.val(
         data=str(data_yaml),
@@ -82,7 +80,6 @@ def evaluate_on_test(
         map50_95=map50_95,
         precision=precision,
         recall=recall,
-        # Ultralytics validation API does not expose pairwise matched IoUs directly.
         mean_iou=0.0,
         true_positives=total_tp,
         false_positives=total_fp,

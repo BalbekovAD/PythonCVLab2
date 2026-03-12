@@ -1,11 +1,26 @@
-# Python-generated files
 __pycache__/
 *.py[oc]
+*.so
+*.egg-info/
 build/
 dist/
 wheels/
-*.egg-info
+pip-wheel-metadata/
 
-# Virtual environments
-.venv
-data
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+data/
+runs/
+artifacts/notebooks/
+artifacts/runs/**
+!artifacts/runs/
+!artifacts/runs/**/
+!artifacts/runs/**/weights/
+!artifacts/runs/**/weights/best.pt
+
+*.pt
+!artifacts/runs/**/weights/best.pt

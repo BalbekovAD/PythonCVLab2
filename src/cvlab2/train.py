@@ -151,7 +151,6 @@ def build_test_validator(model: YOLO, data_dict: dict[str, Any]) -> DetectionVal
     if trainer is None:
         raise RuntimeError("Model has no trainer attached. Train the model before evaluation.")
 
-    # Build loader for the official test split while keeping all other settings unchanged.
     test_loader = trainer.get_dataloader(
         data_dict["test"],
         batch_size=trainer.batch_size,
