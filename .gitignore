@@ -24,3 +24,4 @@ artifacts/runs/**
 
 *.pt
 !artifacts/runs/**/weights/best.pt
+AGENTS.md
