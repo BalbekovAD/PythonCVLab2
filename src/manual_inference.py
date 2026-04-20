@@ -2,10 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
-import torch
-from torch import Tensor
 from ultralytics import YOLO
 
 
@@ -34,18 +31,13 @@ def _sorted_image_paths(images_dir: Path) -> list[Path]:
     return sorted(set(paths))
 
 
-def _as_tensor(data: Any, dtype: torch.dtype) -> Tensor:
-    if isinstance(data, torch.Tensor):
-        return data.detach().cpu().to(dtype=dtype)
-    return torch.as_tensor(data, dtype=dtype)
-
-
 def run_manual_inference(
     model: YOLO,
     images_dir: Path,
     conf: float,
     iou_thr: float,
     imgsz: int,
+    batch: int,
 ) -> ManualInferenceSummary:
     image_paths = _sorted_image_paths(images_dir)
     if not image_paths:
@@ -58,17 +50,18 @@ def run_manual_inference(
 
     predictions: list[ManualImagePrediction] = []
     images_with_detections = 0
+    prediction_results = model.predict(
+        source=[str(image_path) for image_path in image_paths],
+        imgsz=imgsz,
+        conf=conf,
+        iou=iou_thr,
+        verbose=False,
+        batch=batch,
+        device=None,
+        stream=True,
+    )
 
-    for image_path in image_paths:
-        result = model.predict(
-            source=str(image_path),
-            imgsz=imgsz,
-            conf=conf,
-            iou=iou_thr,
-            verbose=False,
-            device=None,
-        )[0]
-
+    for image_path, result in zip(image_paths, prediction_results, strict=True):
         if result.boxes is None or len(result.boxes) == 0:
             predictions.append(
                 ManualImagePrediction(
@@ -80,22 +73,18 @@ def run_manual_inference(
             )
             continue
 
-        xyxy = _as_tensor(result.boxes.xyxy, dtype=torch.float32)
-        confs = _as_tensor(result.boxes.conf, dtype=torch.float32)
-        classes = _as_tensor(result.boxes.cls, dtype=torch.int64)
+        order = result.boxes.xyxy[:, 0].argsort()
+        class_ids = result.boxes.cls[order].int().tolist()
+        confs_sorted = result.boxes.conf[order]
 
-        order = xyxy[:, 0].argsort()
-        classes_sorted = classes[order]
-        confs_sorted = confs[order]
-
-        predicted_number = "".join(str(int(cls.item())) for cls in classes_sorted)
+        predicted_number = "".join(str(result.names[class_id]) for class_id in class_ids)
         mean_confidence = float(confs_sorted.mean().item()) if len(confs_sorted) else 0.0
 
         predictions.append(
             ManualImagePrediction(
                 image_path=str(image_path),
                 predicted_number=predicted_number,
-                detections_count=int(len(classes_sorted)),
+                detections_count=len(class_ids),
                 mean_confidence=mean_confidence,
             )
         )

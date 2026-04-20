@@ -4,10 +4,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import torch
 from ultralytics import YOLO
+from ultralytics.data.utils import check_det_dataset
+from ultralytics.utils import YAML
 
 from config import PathConfig, TrainingConfig
+
+DATASET_YAML_NAME = "dataset_ultralytics.yaml"
 
 
 @dataclass(frozen=True)
@@ -18,50 +21,30 @@ class TrainRunSummary:
     train_metrics: dict[str, float]
 
 
-def _normalize_data_dict(data_dict: dict[str, Any]) -> dict[str, Any]:
-    data = dict(data_dict)
-    required = ("train", "val", "test", "names")
-    missing = [k for k in required if k not in data]
-    if missing:
-        raise ValueError(f"Missing dataset keys: {missing}")
-
-    data["path"] = str(Path(data.get("path", ".")).resolve())
-    data["train"] = str(Path(data["train"]).resolve())
-    data["val"] = str(Path(data["val"]).resolve())
-    data["test"] = str(Path(data["test"]).resolve())
-    data["names"] = {int(k): str(v) for k, v in dict(data["names"]).items()}
-    data["nc"] = len(data["names"])
-    data["channels"] = int(data.get("channels", 3))
-    return data
-
-
-def _write_data_yaml(data: dict[str, Any], yaml_path: Path) -> Path:
-    yaml_path.parent.mkdir(parents=True, exist_ok=True)
-    names = data["names"]
-    lines = [
-        f"path: {data['path']}",
-        f"train: {data['train']}",
-        f"val: {data['val']}",
-        f"test: {data['test']}",
-        "names:",
-    ]
-    for idx in sorted(names):
-        lines.append(f"  {int(idx)}: \"{names[idx]}\"")
-    lines.append(f"nc: {data['nc']}")
-    lines.append(f"channels: {data['channels']}")
-    yaml_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return yaml_path
+def dataset_yaml_path(processed_root: Path) -> Path:
+    return processed_root / DATASET_YAML_NAME
 
 
 def build_ultralytics_data_dict(processed_root: Path) -> dict[str, Any]:
     return {
-        "path": str(processed_root.resolve()),
-        "train": str((processed_root / "images" / "train").resolve()),
-        "val": str((processed_root / "images" / "val").resolve()),
-        "test": str((processed_root / "images" / "test").resolve()),
-        "names": {i: str(i) for i in range(10)},
+        "path": processed_root.resolve(),
+        "train": "images/train",
+        "val": "images/val",
+        "test": "images/test",
+        "names": [str(i) for i in range(10)],
         "channels": 3,
     }
+
+
+def ensure_ultralytics_data_yaml(
+    processed_root: Path,
+    data_dict: dict[str, Any] | None = None,
+) -> Path:
+    yaml_path = dataset_yaml_path(processed_root)
+    data = build_ultralytics_data_dict(processed_root) if data_dict is None else dict(data_dict)
+    YAML.save(yaml_path, data=data)
+    check_det_dataset(str(yaml_path), autodownload=False)
+    return yaml_path
 
 
 def train_yolo(
@@ -71,8 +54,7 @@ def train_yolo(
     run_name: str,
 ) -> tuple[YOLO, TrainRunSummary]:
     paths.runs_dir.mkdir(parents=True, exist_ok=True)
-    normalized_data = _normalize_data_dict(data_dict)
-    data_yaml = _write_data_yaml(normalized_data, paths.processed_dir / "svhn_ultralytics.yaml")
+    data_yaml = ensure_ultralytics_data_yaml(paths.processed_dir, data_dict)
     model = YOLO(training_cfg.model_name)
     result = model.train(
         data=str(data_yaml),

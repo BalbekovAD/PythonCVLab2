@@ -22,6 +22,8 @@
 - `src/config.py` — датаклассы для хранения конфигураций.
 - `src/svhn_download.py` — скачивает `train.tar.gz` и `test.tar.gz`, валидирует архивы, распаковывает их и выставляет маркеры `.extracted_*`.
 - `src/svhn_convert.py` — читает `digitStruct.mat`, нормализует метку `10 -> 0`, делит train на `train/val`, создаёт YOLO-структуру `images/` и `labels/`, а также кэш-манифест подготовки.
+- `src/roboflow_dataset.py` — скачивает Roboflow ZIP-датасет, валидирует его YOLO-структуру и кэширует подготовку.
+- `src/dataset_merge.py` — объединяет `train/val` из SVHN и Roboflow в единый датасет, оставляя `SVHN test` как отдельный test-сплит.
 - `src/train.py` — обучает модель.
 - `src/eval_metrics.py` — валидирует модель.
 - `src/manual_inference.py` — прогоняет модель по собственным фото, сортирует детекции слева направо и собирает предсказанное число по каждому изображению.
@@ -30,15 +32,17 @@
 - `notebooks/lab2_yolo11_svhn.ipynb` — точка входа всей лабораторной.
 
 ### `data/`
-- `data/raw/` — сырые данные SVHN и маркеры распаковки.
+- `data/raw/` — сырые данные SVHN, выгруженный через Roboflow SDK датасет и маркеры распаковки.
 - `data/raw/.extracted_train` — маркер успешной распаковки `train.tar.gz`.
 - `data/raw/.extracted_test` — маркер успешной распаковки `test.tar.gz`.
 - `data/raw/train.tar.gz` — скачанный архив train-сплита SVHN.
 - `data/raw/test.tar.gz` — скачанный архив test-сплита SVHN.
+- `data/raw/roboflow_numberdetection_v2/` — выгруженный через Roboflow SDK датасет `university-of-toronto-xho85/numberdetection-eppfj/2` в формате `yolo26`.
 - `data/raw/train/` — официальный train-сплит SVHN: `33402` PNG-изображения плюс служебные файлы аннотаций.
 - `data/raw/test/` — официальный test-сплит SVHN: `13068` PNG-изображений плюс служебные файлы аннотаций.
 - `data/processed/` — подготовленные данные в формате, пригодном для Ultralytics.
 - `data/processed/svhn_yolo/` — корень рабочего датасета для обучения и валидации.
+- `data/processed/svhn_plus_roboflow_yolo/` — объединённый датасет: смешанные `train/val` из SVHN и Roboflow, `test` только из SVHN.
 - `data/manual_photos_baseline/` — набор из `25` собственных фотографий для ручной проверки модели.
 - `data/manual_photos_baseline/photo_*.jpg` — отдельные baseline-фото пользователя.
 - `data/manual_photos_candidate/` — ожидаемый, но пока отсутствующий каталог для второго набора ручных фото; в ноутбуке он только намечен комментарием.
@@ -52,6 +56,7 @@
 - Для smoke-проверок нужно оставлять `SMOKE_MODE=True` в ноутбуке.
 - Логика проекта, функции и классы лежат в `src/*.py`, а не в `lab2_yolo11_svhn`.
 - Лабораторная должна использовать CUDA для ускорения работы
+- Обучение должно идти на объединённом `train/val` датасете `SVHN + Roboflow`, а итоговые метрики считаются только на `SVHN test`.
 
 ## Среда и запуск
 - Используй context7 для получения актуальной документации

@@ -24,6 +24,24 @@ class DatasetConfig:
 
 
 @dataclass(frozen=True)
+class RoboflowDatasetConfig:
+    workspace: str
+    project: str
+    version: int
+    model_format: str
+    raw_extract_dir: Path
+    api_key: str | None = None
+
+
+@dataclass(frozen=True)
+class CombinedDatasetConfig:
+    processed_dir: Path
+    train_sources: tuple[str, ...]
+    val_sources: tuple[str, ...]
+    keep_svhn_test: bool = True
+
+
+@dataclass(frozen=True)
 class TrainingConfig:
     model_name: str
     epochs: int
@@ -33,7 +51,7 @@ class TrainingConfig:
     conf: float
     iou: float
     device: int | str | None = None
-    batch: int | float = -1
+    batch: int = -1
 
 
 @dataclass(frozen=True)
