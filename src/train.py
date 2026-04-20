@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ultralytics import YOLO  # type: ignore[attr-defined]
+import torch
+from ultralytics import YOLO
 
-from .config import PathConfig, TrainingConfig
+from config import PathConfig, TrainingConfig
 
 
 @dataclass(frozen=True)
@@ -52,15 +53,6 @@ def _write_data_yaml(data: dict[str, Any], yaml_path: Path) -> Path:
     return yaml_path
 
 
-def _clear_label_caches(data: dict[str, Any]) -> None:
-    for split in ("train", "val", "test"):
-        image_dir = Path(data[split]).resolve()
-        labels_dir = image_dir.parent.parent / "labels" / image_dir.name
-        cache_path = labels_dir.with_suffix(".cache")
-        if cache_path.exists():
-            cache_path.unlink()
-
-
 def build_ultralytics_data_dict(processed_root: Path) -> dict[str, Any]:
     return {
         "path": str(processed_root.resolve()),
@@ -80,9 +72,7 @@ def train_yolo(
 ) -> tuple[YOLO, TrainRunSummary]:
     paths.runs_dir.mkdir(parents=True, exist_ok=True)
     normalized_data = _normalize_data_dict(data_dict)
-    _clear_label_caches(normalized_data)
     data_yaml = _write_data_yaml(normalized_data, paths.processed_dir / "svhn_ultralytics.yaml")
-
     model = YOLO(training_cfg.model_name)
     result = model.train(
         data=str(data_yaml),
@@ -90,7 +80,6 @@ def train_yolo(
         imgsz=training_cfg.imgsz,
         batch=training_cfg.batch,
         device=training_cfg.device,
-        workers=training_cfg.workers,
         patience=training_cfg.patience,
         seed=training_cfg.seed,
         project=str(paths.runs_dir),
@@ -98,19 +87,6 @@ def train_yolo(
         exist_ok=True,
         val=True,
         plots=True,
-        hsv_h=training_cfg.hsv_h,
-        hsv_s=training_cfg.hsv_s,
-        hsv_v=training_cfg.hsv_v,
-        degrees=training_cfg.degrees,
-        translate=training_cfg.translate,
-        scale=training_cfg.scale,
-        shear=training_cfg.shear,
-        perspective=training_cfg.perspective,
-        fliplr=training_cfg.fliplr,
-        flipud=training_cfg.flipud,
-        mosaic=training_cfg.mosaic,
-        mixup=training_cfg.mixup,
-        copy_paste=training_cfg.copy_paste,
     )
 
     trainer = model.trainer

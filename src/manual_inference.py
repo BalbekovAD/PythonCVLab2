@@ -6,7 +6,7 @@ from typing import Any
 
 import torch
 from torch import Tensor
-from ultralytics import YOLO  # type: ignore[attr-defined]
+from ultralytics import YOLO
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from ultralytics import YOLO  # type: ignore[attr-defined]
+import torch
+from ultralytics import YOLO
 
 
 @dataclass(frozen=True)
@@ -39,9 +40,7 @@ def evaluate_on_test(
     conf: float,
     iou_thr: float,
     imgsz: int,
-    batch: int,
     device: str | int | None = None,
-    workers: int = 4,
 ) -> EvalSummary:
     image_paths = sorted(test_images_dir.glob("*.png"))
     if not image_paths:
@@ -54,9 +53,7 @@ def evaluate_on_test(
         imgsz=imgsz,
         conf=conf,
         iou=iou_thr,
-        batch=batch,
         device=device,
-        workers=workers,
         verbose=False,
         plots=False,
     )

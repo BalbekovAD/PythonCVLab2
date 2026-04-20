@@ -12,8 +12,8 @@ import h5py
 import numpy as np
 from tqdm import tqdm
 
-from .config import DatasetConfig, PathConfig
-from .svhn_download import DownloadSummary
+from config import DatasetConfig, PathConfig
+from svhn_download import DownloadSummary
 
 
 @dataclass(frozen=True)

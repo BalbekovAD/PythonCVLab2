@@ -7,7 +7,7 @@ from pathlib import Path
 
 from tqdm import tqdm
 
-from .config import DatasetConfig, PathConfig
+from config import DatasetConfig, PathConfig
 
 
 @dataclass(frozen=True)
