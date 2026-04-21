@@ -56,19 +56,23 @@ def train_yolo(
     paths.runs_dir.mkdir(parents=True, exist_ok=True)
     data_yaml = ensure_ultralytics_data_yaml(paths.processed_dir, data_dict)
     model = YOLO(training_cfg.model_name)
+    train_args: dict[str, Any] = {
+        "data": str(data_yaml),
+        "epochs": training_cfg.epochs,
+        "imgsz": training_cfg.imgsz,
+        "batch": training_cfg.batch,
+        "device": training_cfg.device,
+        "patience": training_cfg.patience,
+        "seed": training_cfg.seed,
+        "project": str(paths.runs_dir),
+        "name": run_name,
+        "exist_ok": True,
+        "val": True,
+        "plots": True,
+    }
+    train_args.update(training_cfg.train_overrides)
     result = model.train(
-        data=str(data_yaml),
-        epochs=training_cfg.epochs,
-        imgsz=training_cfg.imgsz,
-        batch=training_cfg.batch,
-        device=training_cfg.device,
-        patience=training_cfg.patience,
-        seed=training_cfg.seed,
-        project=str(paths.runs_dir),
-        name=run_name,
-        exist_ok=True,
-        val=True,
-        plots=True,
+        **train_args,
     )
 
     trainer = model.trainer

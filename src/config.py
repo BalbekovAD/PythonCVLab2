@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -51,7 +51,21 @@ class TrainingConfig:
     conf: float
     iou: float
     device: int | str | None = None
-    batch: int = -1
+    batch: int | float = -1
+    train_overrides: dict[str, float | int] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class TuningConfig:
+    model_name: str
+    iterations: int
+    epochs: int
+    imgsz: int
+    patience: int
+    seed: int
+    device: int | str
+    batch: int | float = -1
+    resume: bool = False
 
 
 @dataclass(frozen=True)

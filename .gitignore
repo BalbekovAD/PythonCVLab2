@@ -8,12 +8,12 @@ wheels/
 pip-wheel-metadata/
 
 .venv/
+.venv-vscode/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
 .ipynb_checkpoints/
 
-data/
 runs/
 artifacts/notebooks/
 artifacts/runs/**
@@ -25,3 +25,5 @@ artifacts/runs/**
 *.pt
 !artifacts/runs/**/weights/best.pt
 AGENTS.md
+/data/processed/
+/data/raw/
