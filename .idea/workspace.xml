@@ -4,17 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0dab2852-4c7c-4a5c-9eeb-2c4dc29dfb91" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/PythonCVLab2.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/PythonCVLab2.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/inspectionProfiles/Project_Default.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+    <list default="true" id="0dab2852-4c7c-4a5c-9eeb-2c4dc29dfb91" name="Changes" comment="Garbage deleted from notebook">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/notebooks/lab2_yolo11_svhn.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/notebooks/lab2_yolo11_svhn.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/config.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/config.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/notebook_visualization.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/notebook_visualization.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/train.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/train.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/uv.lock" beforeDir="false" afterPath="$PROJECT_DIR$/uv.lock" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -83,9 +75,31 @@
       <option name="presentableId" value="Default" />
       <updated>1776794498662</updated>
     </task>
+    <task id="LOCAL-00001" summary="Garbage deleted">
+      <option name="closed" value="true" />
+      <created>1776801794048</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1776801794048</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Garbage deleted from notebook">
+      <option name="closed" value="true" />
+      <created>1776801983220</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1776801983221</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Garbage deleted" />
+    <MESSAGE value="Garbage deleted from notebook" />
+    <option name="LAST_COMMIT_MESSAGE" value="Garbage deleted from notebook" />
   </component>
 </project>
